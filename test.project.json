@@ -1,0 +1,17 @@
+{
+    "name": "stilus",
+    "tree": {
+        "$className": "DataModel",
+        "ReplicatedStorage": {
+            "shared": {
+                "$path": "src/"
+            },
+            "lib": {
+                "$path": "lib/"
+            }
+        },
+        "TestService": {
+            "$path": "tests/"
+        }
+    }
+}

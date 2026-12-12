@@ -1,0 +1,94 @@
+name: Release
+on:
+    pull_request:
+        types: [closed]
+        branches: [master]
+    push:
+        branches: [master]
+        paths: [VERSION]
+permissions:
+    contents: write
+concurrency:
+    group: release
+    cancel-in-progress: false
+jobs:
+    release:
+        name: Release
+        if: github.event_name == 'push' || (github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'master')
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout master
+              uses: actions/checkout@v4
+              with:
+                  ref: master
+            - name: Cache Rokit tools
+              uses: actions/cache@v4
+              with:
+                  path: ~/.rokit
+                  key: tools-${{ hashFiles('rokit.toml') }}
+            - name: Install Rokit
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  set -e
+                  curl -L https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-linux-x86_64.zip -o rokit.zip
+                  unzip -q rokit.zip
+                  mv rokit /usr/local/bin
+                  rokit authenticate github --remove || true
+                  rokit authenticate github --token $GITHUB_TOKEN
+                  rokit install --no-trust-check
+            - name: Read version
+              id: version
+              run: |
+                  set -e
+                  version="$(tr -d '[:space:]' < VERSION)"
+                  if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+                      echo "::error::VERSION is not a valid semantic version: $version"
+                      exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+            - name: Check tag does not exist
+              id: tag
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  set -e
+                  if git ls-remote --tags origin "refs/tags/v$VERSION" | grep -q .; then
+                      echo "exists=true" >> "$GITHUB_OUTPUT"
+                      echo "::warning::Tag v$VERSION already exists; skipping release."
+                  else
+                      echo "exists=false" >> "$GITHUB_OUTPUT"
+                  fi
+            - name: Publish to Wally
+              if: steps.tag.outputs.exists != 'true'
+              env:
+                  WALLY_AUTH_TOKEN: ${{ secrets.WALLY_AUTH_TOKEN }}
+              run: |
+                  set -e
+
+                  if [[ -z "${WALLY_AUTH_TOKEN:-}" ]]; then
+                      echo "::error::WALLY_AUTH_TOKEN secret is not set."
+                      exit 1
+                  fi
+
+                  ~/.rokit/bin/wally login --token "$WALLY_AUTH_TOKEN"
+
+                  output="$(~/.rokit/bin/wally publish 2>&1)" || {
+                      printf '%s\n' "$output"
+                      exit 1
+                  }
+                  printf '%s\n' "$output"
+
+                  if [[ "$output" != *"Package published successfully!"* ]]; then
+                      echo "::error::wally publish did not report success."
+                      exit 1
+                  fi
+            - name: Tag and create GitHub release
+              if: steps.tag.outputs.exists != 'true'
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  set -e
+                  tag="v$VERSION"
+                  gh release create "$tag" --target master --title "$tag" --generate-notes

@@ -1,0 +1,18 @@
+[package]
+name = "post-ill/stilus"
+description = "Declarative UI styling for Roblox."
+version = "0.1.0"
+license = "MIT"
+registry = "https://github.com/UpliftGames/wally-index"
+repository = "https://github.com/post-ill/stilus"
+homepage = "https://post-ill.github.io/stilus"
+realm = "shared"
+exclude = ["**"]
+include = [
+    "LICENSE",
+    "README.md",
+    "default.project.json",
+    "wally.toml",
+    "src",
+    "src/**",
+]

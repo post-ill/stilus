@@ -1,0 +1,8 @@
+{
+  "languageMode": "strict",
+  "aliases": {
+    "lib": "./lib",
+    "lune": "~/.lune/.typedefs/0.11.2/",
+    "stilus": "./src"
+  }
+}

@@ -1,0 +1,14 @@
+# rojo
+sourcemap.json
+
+# larvae
+.larvae
+dist
+
+# act
+.vars
+.secrets
+
+# zensical
+.cache
+site

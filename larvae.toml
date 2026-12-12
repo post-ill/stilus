@@ -1,0 +1,31 @@
+#:schema https://raw.githubusercontent.com/larvae-luau/larvae/master/crates/larvae/larvae.schema.json
+input = "."
+output = "dist"
+target = "roblox-string"
+exclude = ["*"]
+include = ["src", "tests", "lib"]
+
+[fmt]
+recommended = true
+column_width = 120
+indent_type = "tabs"
+indent_width = 4
+quote_style = "auto-prefer-double"
+call_parentheses = "input"
+prefer_const = { enabled = true }
+table_types = { enabled = false }
+function_call = { style = "hug-last" }
+
+[aliases]
+lib = "@game/ReplicatedStorage/lib"
+stilus = "@game/ReplicatedStorage/shared"
+
+[lint]
+recommended = true
+std = "roblox"
+
+[lint.rules]
+mixed_table = "allow"
+
+[rojo]
+project = "test.project.json"

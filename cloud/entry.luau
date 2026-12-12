@@ -1,0 +1,5 @@
+const TestService = game:GetService("TestService")
+const config = require(TestService.config)
+const suites = TestService:WaitForChild("suites")
+const tests = config.collect_tests_from_hierarchy(suites)
+config.run_tests(tests, {})
